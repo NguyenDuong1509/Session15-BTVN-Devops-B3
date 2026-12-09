@@ -1,0 +1,44 @@
+================================================================================
+SESSION 15 - BÀI TẬP 3: XỬ LÝ CẢNH BÁO GIẢ (FALSE ALARM) TRONG PROMETHEUS
+================================================================================
+
+1. KIỂM TRA CÚ PHÁP FILE RULE BẰNG PROMTOOL (BẮT BUỘC SAU KHI SỬA)
+--------------------------------------------------------------------------------
+# Cách 1: Chạy promtool từ bên trong container Prometheus (hoặc docker run):
+docker run --rm --entrypoint /bin/promtool \
+  -v $(pwd)/prometheus/alert_rules.yml:/etc/prometheus/alert_rules.yml \
+  prom/prometheus:v2.48.0 \
+  check rules /etc/prometheus/alert_rules.yml
+
+# Output mong đợi:
+# Checking /etc/prometheus/alert_rules.yml
+#   SUCCESS: 1 rules found
+
+# Cách 2: Kiểm tra đồng thời cả prometheus.yml và alert_rules.yml:
+docker compose exec prometheus promtool check config /etc/prometheus/prometheus.yml
+# Output mong đợi:
+# Checking /etc/prometheus/prometheus.yml
+#  Checking /etc/prometheus/alert_rules.yml
+#   SUCCESS: 1 rules found
+#   SUCCESS: /etc/prometheus/prometheus.yml is valid prometheus config file syntax
+
+2. RELOAD CẤU HÌNH PROMETHEUS ĐỂ ÁP DỤNG RULE MỚI
+--------------------------------------------------------------------------------
+curl -X POST http://localhost:9090/-/reload
+# Output: HTTP/1.1 200 OK
+
+3. KIỂM TRA TRẠNG THÁI RULE & ALERTS QUA PROMETHEUS API
+--------------------------------------------------------------------------------
+# Xem chi tiết Alerting Rule 'HighCPUUsage' đang hoạt động:
+curl -s http://localhost:9090/api/v1/rules | jq '.data.groups[0].rules[0] | {name, query, duration, state}'
+
+# Output mong đợi:
+# {
+#   "name": "HighCPUUsage",
+#   "query": "100 - (avg by(instance) (rate(node_cpu_seconds_total{mode=\"idle\"}[5m])) * 100) > 85",
+#   "duration": 300,
+#   "state": "inactive"
+# }
+
+# Kiểm tra danh sách các alert đang firing:
+curl -s http://localhost:9090/api/v1/alerts | jq .

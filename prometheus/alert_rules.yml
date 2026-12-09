@@ -1,0 +1,13 @@
+groups:
+  - name: CPU_Alerts
+    rules:
+      - alert: HighCPUUsage
+        # ĐÃ SỬA: Tăng ngưỡng từ > 20 lên > 85 (85% CPU)
+        expr: 100 - (avg by(instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 85
+        # ĐÃ SỬA: Tăng thời gian đánh giá từ 10s lên 5m để loại bỏ các CPU spike tạm thời
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High CPU usage detected on {{ $labels.instance }}"
+          description: "CPU usage on {{ $labels.instance }} has been above 85% for more than 5 minutes (current value: {{ printf \"%.2f\" $value }}%)."

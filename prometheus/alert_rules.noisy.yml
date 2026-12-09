@@ -1,0 +1,12 @@
+# CẤU HÌNH CŨ GÂY CẢNH BÁO GIẢ (FALSE ALARM / SPAM)
+# Ngưỡng > 20% quá thấp và thời gian for: 10s quá ngắn
+groups:
+  - name: CPU_Alerts
+    rules:
+      - alert: HighCPUUsage
+        expr: 100 - (avg by(instance) (rate(node_cpu_seconds_total{mode="idle"}[1m])) * 100) > 20
+        for: 10s
+        labels:
+          severity: warning
+        annotations:
+          summary: "High CPU usage detected"
